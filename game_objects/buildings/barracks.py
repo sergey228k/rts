@@ -2,6 +2,8 @@ import pygame
 
 
 class Barracks:
+    MAX_QUEUE = 5
+
     def __init__(self, x, y):
         self.x = x
         self.y = y
@@ -9,9 +11,14 @@ class Barracks:
         self.hp = 800
         self.max_hp = 800
         self.alive = True
-        self.produce_cd = 0
-        self.produce_cost = 20
-        self.produce_time = 3.0
+        self.menu_open = False
+        self.recruits = [
+            ("builder",  "Строитель", 20, 2.5),
+            ("soldier",  "Солдат",    30, 3.0),
+            ("digger",   "Копатель",  25, 2.5),
+        ]
+        self.queue = []
+        self.armor = 3
 
     def get_rect(self):
         return pygame.Rect(self.x - self.size // 2,
@@ -25,28 +32,32 @@ class Barracks:
             self.alive = False
 
     def handle_click(self, world, mx, my, button):
-        """ЛКМ по казарме — заказ стрелка."""
         if button != 1:
             return False
         if self.get_rect().collidepoint(mx, my):
-            self.order_produce(world)
+            self.menu_open = not self.menu_open
             return True
         return False
 
-    def order_produce(self, world):
-        if self.produce_cd > 0:
+    def order_produce(self, world, rid, cost, t):
+        if len(self.queue) >= self.MAX_QUEUE:
             return False
-        if world.iron_count < self.produce_cost:
+        if world.iron_count < cost:
             return False
-        world.iron_count -= self.produce_cost
-        self.produce_cd = self.produce_time
+        if not world.can_recruit():
+            return False
+        world.iron_count -= cost
+        self.queue.append([rid, cost, t, t])
         return True
 
     def update(self, dt, world):
-        if self.produce_cd > 0:
-            self.produce_cd -= dt
-            if self.produce_cd <= 0:
-                world.spawn_rifleman(self.x, self.y + 50)
+        if not self.queue:
+            return
+        self.queue[0][3] -= dt
+        if self.queue[0][3] <= 0:
+            rid = self.queue[0][0]
+            world.spawn_from_barracks(rid, self.x, self.y + 50)
+            self.queue.pop(0)
 
     def draw(self, screen, camera):
         r = camera.apply(self.get_rect())
@@ -58,7 +69,7 @@ class Barracks:
         pygame.draw.rect(screen, (200, 0, 0), (r.x, r.y - 8, r.width, 4))
         pygame.draw.rect(screen, (0, 200, 0),
                          (r.x, r.y - 8, int(r.width * self.hp / self.max_hp), 4))
-        if self.produce_cd > 0:
-            ratio = 1 - self.produce_cd / self.produce_time
+        if self.queue:
+            ratio = 1 - self.queue[0][3] / self.queue[0][2]
             pygame.draw.rect(screen, (100, 200, 255),
                              (r.x, r.bottom + 4, int(r.width * ratio), 3))

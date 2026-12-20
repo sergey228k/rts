@@ -1,3 +1,4 @@
+import os
 import pygame
 pygame.init()
 
@@ -10,3 +11,5 @@ TILE_SIZE = 25
 MAP_SIZE = MHeight, MWidth
 
 OBJECT_SIZE = 20
+
+SAVE_DIR = os.path.join(os.path.dirname(__file__), "saves")

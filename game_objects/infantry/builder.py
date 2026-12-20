@@ -14,8 +14,10 @@ class Builder:
         self.target_iron = None
         self.build_order = None
         self.gather_cd = 0
-        self.gather_time = 0.6
+        self.gather_time = 1.2
         self.selected = False
+        self.armor = 0
+        self.pierce = 0
 
     def get_rect(self):
         return pygame.Rect(self.x - self.size // 2,
@@ -28,7 +30,6 @@ class Builder:
             self.hp = 0
             self.alive = False
 
-    # --- приказы ---
     def order_move(self, x, y):
         self.target = (x, y)
         self.target_iron = None
@@ -45,7 +46,6 @@ class Builder:
         self.target_iron = None
 
     def handle_click(self, world, mx, my, button):
-        """ЛКМ — выделить/снять. ПКМ — приказ (железо / земля)."""
         if button == 1:
             if self.get_rect().collidepoint(mx, my):
                 self.selected = True
@@ -60,7 +60,6 @@ class Builder:
             return True
         return False
 
-    # --- логика ---
     def update(self, dt, world):
         if self.target is None:
             return
@@ -85,7 +84,12 @@ class Builder:
         if self.gather_cd > 0:
             self.gather_cd -= dt
             return
-        taken = min(5, iron.amount)
+        bonus = 1
+        for w in world.warehouses:
+            if w.alive and w.near(self.x, self.y):
+                bonus = 2
+                break
+        taken = min(3 * bonus * world.gather_bonus, iron.amount)
         iron.amount -= taken
         world.iron_count += taken
         self.gather_cd = self.gather_time

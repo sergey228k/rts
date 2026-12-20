@@ -70,14 +70,12 @@ class UI:
             if minimap.handle_click(mx_screen, my_screen, camera):
                 return True
 
-        # технологии
         for i, tid in enumerate(world.tech.prices()):
             r = self.tech_button_rect(i)
             if r.collidepoint(mx_screen, my_screen):
                 world.tech.buy(tid, world)
                 return True
 
-        # постройки
         for i, (pid, label, cost) in enumerate(self.build_buttons):
             r = self.build_button_rect(i)
             if r.collidepoint(mx_screen, my_screen):
@@ -85,7 +83,6 @@ class UI:
                     world.placing = pid
                 return True
 
-        # мастерские — кнопки заказа патронов
         for w in world.workshops:
             if not w.menu_open:
                 continue
@@ -95,7 +92,6 @@ class UI:
                     w.order_ammo(world, count)
                     return True
 
-        # ангары — кнопка производства машины
         for h in world.hangars:
             if not h.menu_open:
                 continue
@@ -104,7 +100,6 @@ class UI:
                 h.order_truck(world)
                 return True
 
-        # казармы — найм
         for bar in world.barracks:
             if not bar.menu_open:
                 continue

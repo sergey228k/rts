@@ -1,6 +1,7 @@
 import pygame
 import random
 from settings import MWidth, MHeight
+from core.combat import calc_damage
 
 
 class Mini:
@@ -21,6 +22,8 @@ class Mini:
         self.attack_range = 30
         self.cd = 0
         self.attack_cooldown = 1.0
+        self.armor = 0
+        self.pierce = 0
 
     def _random_target(self):
         return (random.randint(100, MWidth - 100),
@@ -40,8 +43,6 @@ class Mini:
     def update(self, dt, targets):
         if self.cd > 0:
             self.cd -= dt
-
-        # ищем ближайшую цель среди builders + riflemen + barracks
         nearest = None
         best = 1e9
         for t in targets:
@@ -51,11 +52,9 @@ class Mini:
             if d < best:
                 best = d
                 nearest = t
-
         if nearest is None:
             self._wander(dt)
             return
-
         if best > self.attack_range:
             dx, dy = nearest.x - self.x, nearest.y - self.y
             dist = (dx * dx + dy * dy) ** 0.5
@@ -63,7 +62,9 @@ class Mini:
             self.y += dy / dist * self.speed * dt
         else:
             if self.cd <= 0:
-                nearest.take_damage(self.dmg)
+                armor = getattr(nearest, "armor", 0)
+                dmg = calc_damage(self.dmg, self.pierce, armor)
+                nearest.take_damage(dmg)
                 self.cd = self.attack_cooldown
 
     def _wander(self, dt):
